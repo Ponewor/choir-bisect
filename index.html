@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#7C2D3E" />
+  <meta name="description" content="Aplikacja dla chóru do losowego dzielenia 8 głosów (SSAATTBB) na dwa równe składy z uwzględnieniem obecności na próbie." />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Chór na Pół" />
+
+  <title>Chór na Pół — Podział 8 głosów</title>
+
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" type="image/svg+xml" href="icons/icon.svg" />
+  <link rel="apple-touch-icon" href="icons/icon-192.png" />
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <!-- Nagłówek -->
+    <header class="app-header">
+      <div class="header-brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+            <rect x="2" y="3" width="8.5" height="18" rx="3" fill="currentColor" opacity="0.95"/>
+            <rect x="13.5" y="3" width="8.5" height="18" rx="3" fill="currentColor" opacity="0.45"/>
+            <path d="M12 2v20" stroke="#FAF8F5" stroke-width="1.5" stroke-dasharray="2 2"/>
+          </svg>
+        </span>
+        <div>
+          <h1 class="brand-title">Chór na Pół</h1>
+          <p id="header-subtitle" class="brand-subtitle">8 głosów · SSAATTBB</p>
+        </div>
+      </div>
+      <div id="header-stat" class="header-stat" aria-live="polite"></div>
+    </header>
+
+    <!-- Główna treść zakładek -->
+    <main id="main-content" class="main-content"></main>
+
+    <!-- Pasek akcji nad dolną nawigacją (widoczny w zakładce Obecność) -->
+    <div id="sticky-cta" class="sticky-cta hidden"></div>
+
+    <!-- Dolna nawigacja mobilna -->
+    <nav class="bottom-nav" aria-label="Nawigacja główna">
+      <button type="button" class="nav-btn active" data-tab="attendance">
+        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M9 11l3 3L22 4"/>
+          <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>
+        </svg>
+        <span>Obecność</span>
+      </button>
+      <button type="button" class="nav-btn" data-tab="split">
+        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="16 3 21 3 21 8"/>
+          <line x1="4" y1="20" x2="21" y2="3"/>
+          <polyline points="21 16 21 21 16 21"/>
+          <line x1="15" y1="15" x2="21" y2="21"/>
+          <line x1="4" y1="4" x2="9" y2="9"/>
+        </svg>
+        <span>Podział</span>
+      </button>
+      <button type="button" class="nav-btn" data-tab="roster">
+        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
+          <circle cx="9" cy="7" r="4"/>
+          <path d="M23 21v-2a4 4 0 0 0-3-3.87"/>
+          <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+        </svg>
+        <span>Skład</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- Modal do masowego dodawania lub edycji nazw głosów -->
+  <div id="modal-backdrop" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div id="modal-sheet" class="modal-sheet"></div>
+  </div>
+
+  <!-- Powiadomienia Toast -->
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <!-- Ukryty input do importu pliku JSON -->
+  <input id="import-file-input" type="file" accept="application/json,.json" class="sr-only" />
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

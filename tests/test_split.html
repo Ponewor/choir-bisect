@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8" />
+  <title>Testy algorytmu podziału — Chór na Pół</title>
+  <style>
+    body { font-family: system-ui, sans-serif; padding: 20px; background: #faf8f5; color: #222; }
+    .pass { color: #166534; }
+    .fail { color: #b91c1c; font-weight: bold; }
+    pre { background: #fff; padding: 12px; border-radius: 8px; border: 1px solid #e5e0d8; }
+  </style>
+</head>
+<body>
+  <h1>Testy jednostkowe — Chór na Pół</h1>
+  <div id="summary">Uruchamianie...</div>
+  <pre id="log"></pre>
+
+  <script type="module">
+    import { DEFAULT_VOICES, VOICE_PAIRS, createSampleSingers } from '../js/models.js';
+    import { splitChoir, moveSingerBetweenGroups, formatSplitAsText } from '../js/split.js';
+    import { parseImportedRoster, exportRosterPayload } from '../js/storage.js';
+
+    const logs = [];
+    let passed = 0;
+    let failed = 0;
+
+    function assert(condition, message) {
+      if (condition) {
+        passed++;
+        logs.push(`PASS: ${message}`);
+      } else {
+        failed++;
+        logs.push(`FAIL: ${message}`);
+      }
+    }
+
+    // Deterministyczny PRNG (Mulberry32)
+    function makeRng(seed) {
+      let a = seed >>> 0;
+      return function () {
+        a |= 0;
+        a = (a + 0x6d2b79f5) | 0;
+        let t = Math.imul(a ^ (a >>> 15), 1 | a);
+        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+    }
+
+    // Test 1: Pełny skład 32 osób (po 4 w każdym głosie) -> równo 16 vs 16 i 2 vs 2 w każdym głosie
+    {
+      const singers = createSampleSingers();
+      const res = splitChoir(singers, DEFAULT_VOICES, [], makeRng(42));
+      assert(res.totalA === 16 && res.totalB === 16, 'Pełny skład 32 os. -> 16 vs 16');
+      for (const v of DEFAULT_VOICES) {
+        assert(
+          res.groupA[v.id].length === 2 && res.groupB[v.id].length === 2,
+          `Głos ${v.code}: dokładnie 2 vs 2`
+        );
+      }
+    }
+
+    // Test 2: Losowe nieobecności — 200 symulacji, sprawdzanie niezmienników
+    {
+      const singers = createSampleSingers();
+      const rng = makeRng(1337);
+      let allInvariantsOk = true;
+      for (let run = 0; run < 200; run++) {
+        const absent = new Set();
+        for (const s of singers) {
+          if (rng() < 0.35) absent.add(s.id);
+        }
+        const expectedPresent = singers.length - absent.size;
+        const res = splitChoir(singers, DEFAULT_VOICES, absent, rng);
+
+        if (res.totalPresent !== expectedPresent) allInvariantsOk = false;
+        if (Math.abs(res.totalA - res.totalB) > 1) allInvariantsOk = false;
+
+        // Brak nieobecnych w wynikach i brak duplikatów
+        const seen = new Set();
+        for (const v of DEFAULT_VOICES) {
+          const aLen = res.groupA[v.id].length;
+          const bLen = res.groupB[v.id].length;
+          if (Math.abs(aLen - bLen) > 1) allInvariantsOk = false;
+          for (const s of [...res.groupA[v.id], ...res.groupB[v.id]]) {
+            if (absent.has(s.id) || seen.has(s.id)) allInvariantsOk = false;
+            seen.add(s.id);
+          }
+        }
+        if (seen.size !== expectedPresent) allInvariantsOk = false;
+
+        // Równowaga rodzin głosów (S, A, T, B)
+        for (const [v1, v2] of VOICE_PAIRS) {
+          const famA = res.groupA[v1].length + res.groupA[v2].length;
+          const famB = res.groupB[v1].length + res.groupB[v2].length;
+          if (Math.abs(famA - famB) > 1) allInvariantsOk = false;
+        }
+      }
+      assert(allInvariantsOk, '200 losowych frekwencji spełnia wszystkie niezmienniki równowagi (głos, rodzina, suma)');
+    }
+
+    // Test 3: Przypadek brzegowy — 0 obecnych
+    {
+      const singers = createSampleSingers();
+      const allAbsent = singers.map((s) => s.id);
+      const res = splitChoir(singers, DEFAULT_VOICES, allAbsent, makeRng(1));
+      assert(res.totalA === 0 && res.totalB === 0 && res.totalPresent === 0, '0 obecnych daje puste grupy');
+    }
+
+    // Test 4: Ręczne przenoszenie chórzysty między grupami
+    {
+      const singers = createSampleSingers();
+      const res = splitChoir(singers, DEFAULT_VOICES, [], makeRng(7));
+      const movedSinger = res.groupA.s1[0];
+      const updated = moveSingerBetweenGroups(res, 's1', movedSinger.id);
+      assert(
+        updated.totalA === 15 &&
+          updated.totalB === 17 &&
+          updated.groupB.s1.some((s) => s.id === movedSinger.id) &&
+          !updated.groupA.s1.some((s) => s.id === movedSinger.id),
+        'Ręczne przeniesienie osoby z A do B działa poprawnie'
+      );
+      const back = moveSingerBetweenGroups(updated, 's1', movedSinger.id);
+      assert(back.totalA === 16 && back.totalB === 16, 'Powrotne przeniesienie z B do A przywraca równowagę');
+    }
+
+    // Test 5: Eksport / Import JSON oraz formatowanie tekstu
+    {
+      const singers = createSampleSingers();
+      const payload = exportRosterPayload({ voices: DEFAULT_VOICES, singers });
+      const imported = parseImportedRoster(payload, DEFAULT_VOICES);
+      assert(imported.singers.length === singers.length, 'Eksport i import JSON zachowuje wszystkich chórzystów');
+
+      const res = splitChoir(singers, DEFAULT_VOICES, [], makeRng(9));
+      const text = formatSplitAsText(res, DEFAULT_VOICES);
+      assert(text.includes('GRUPA A (16 os.)') && text.includes('GRUPA B (16 os.)'), 'Formatowanie tekstowe zawiera obie grupy');
+    }
+
+    document.getElementById('summary').innerHTML =
+      failed === 0
+        ? `<strong class="pass">Wszystkie testy przeszły pomyślnie (${passed}/${passed + failed})</strong>`
+        : `<strong class="fail">Niepowodzenia: ${failed}, Zaliczone: ${passed}</strong>`;
+    document.getElementById('log').textContent = logs.join('\n');
+    window.__TEST_RESULTS__ = { passed, failed };
+  </script>
+</body>
+</html>
