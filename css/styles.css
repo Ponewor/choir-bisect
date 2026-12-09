@@ -855,6 +855,33 @@ button, input, select, textarea {
   margin-top: 4px;
 }
 
+.import-voice-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+}
+
+.import-voice-pill {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 5px 6px;
+  border-radius: 8px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  font-size: 13px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.import-voice-pill .voice-badge {
+  min-width: 26px;
+  height: 20px;
+  font-size: 11px;
+  padding: 0 4px;
+}
+
 /* Toast */
 .toast {
   position: fixed;

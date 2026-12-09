@@ -1,4 +1,4 @@
-const CACHE_NAME = 'chor-na-pol-cache-v1';
+const CACHE_NAME = 'chor-na-pol-cache-v2';
 
 const APP_SHELL = [
   './',
@@ -34,19 +34,19 @@ self.addEventListener('activate', (event) => {
   self.clients.claim();
 });
 
+// Network-first z fallbackiem do cache: świeże aktualizacje online + pełna praca offline.
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
 
   event.respondWith(
-    caches.match(event.request).then((cached) => {
-      if (cached) return cached;
-      return fetch(event.request).then((response) => {
+    fetch(event.request)
+      .then((response) => {
         if (response && response.status === 200 && response.type === 'basic') {
           const clone = response.clone();
           caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
         }
         return response;
-      });
-    })
+      })
+      .catch(() => caches.match(event.request))
   );
 });

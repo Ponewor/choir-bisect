@@ -1,6 +1,13 @@
 import { createSampleSingers, generateId } from './models.js';
 import { splitChoir, moveSingerBetweenGroups, formatSplitAsText } from './split.js';
-import { loadState, saveState, exportRosterPayload, parseImportedRoster } from './storage.js';
+import {
+  loadState,
+  saveState,
+  exportRosterPayload,
+  parseImportedRoster,
+  encodeRosterToShareParam,
+  decodeRosterFromShareParam,
+} from './storage.js';
 
 // Stan aplikacji
 let state = loadState();
@@ -167,6 +174,21 @@ function loadSampleChoir() {
   showToast('Załadowano przykładowy chór (32 osoby)');
 }
 
+async function copyTextToClipboard(text) {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand('copy');
+    ta.remove();
+    return true;
+  }
+}
+
 async function shareOrCopySplit() {
   if (!state.lastSplit) return;
   const text = formatSplitAsText(state.lastSplit, state.voices);
@@ -183,18 +205,64 @@ async function shareOrCopySplit() {
     }
   }
 
+  await copyTextToClipboard(text);
+  showToast('Skopiowano podział do schowka');
+}
+
+async function shareRosterLink() {
+  if (state.singers.length === 0) {
+    showToast('Najpierw dodaj chórzystów do składu');
+    return;
+  }
+
   try {
-    await navigator.clipboard.writeText(text);
-    showToast('Skopiowano podział do schowka');
-  } catch {
-    // Fallback
-    const ta = document.createElement('textarea');
-    ta.value = text;
-    document.body.appendChild(ta);
-    ta.select();
-    document.execCommand('copy');
-    ta.remove();
-    showToast('Skopiowano podział do schowka');
+    const param = await encodeRosterToShareParam(state);
+    const shareUrl = `${window.location.origin}${window.location.pathname}#sklad=${param}`;
+
+    if (navigator.share) {
+      try {
+        await navigator.share({
+          title: 'Skład chóru — Chór na Pół',
+          text: `Skład chóru (${state.singers.length} os.) — otwórz link, aby wczytać w aplikacji:`,
+          url: shareUrl,
+        });
+        return;
+      } catch (err) {
+        if (err && err.name === 'AbortError') return;
+      }
+    }
+
+    await copyTextToClipboard(shareUrl);
+    showToast(`Skopiowano link ze składem (${state.singers.length} os.)`);
+  } catch (err) {
+    showToast(err.message || 'Nie udało się utworzyć linku');
+  }
+}
+
+function clearShareHash() {
+  if (window.location.hash.startsWith('#sklad=')) {
+    history.replaceState(null, '', window.location.pathname + window.location.search);
+  }
+}
+
+async function checkShareHash() {
+  const hash = window.location.hash;
+  if (!hash || !hash.startsWith('#sklad=')) return;
+
+  const param = hash.slice('#sklad='.length).trim();
+  if (!param) return;
+
+  try {
+    const imported = await decodeRosterFromShareParam(param, state.voices);
+    if (imported.singers.length === 0) {
+      clearShareHash();
+      showToast('Link nie zawiera żadnych chórzystów');
+      return;
+    }
+    openImportLinkModal(imported);
+  } catch (err) {
+    clearShareHash();
+    showToast(err.message || 'Nieprawidłowy link ze składem');
   }
 }
 
@@ -293,6 +361,48 @@ function openEditVoiceModal(voice) {
     closeModal();
     render();
     showToast('Zapisano nazwę głosu');
+  });
+}
+
+function openImportLinkModal(imported) {
+  const countsHtml = imported.voices
+    .map((v) => {
+      const cnt = imported.singers.filter((s) => s.voiceId === v.id).length;
+      return `<span class="import-voice-pill"><span class="voice-badge" style="background:${v.color}">${escapeHtml(v.code)}</span> ${cnt}</span>`;
+    })
+    .join('');
+
+  const replaceNote =
+    state.singers.length > 0
+      ? `<p style="color:var(--accent); font-weight:500;">Zastąpi to obecny skład zapisany na tym urządzeniu (${state.singers.length} os.).</p>`
+      : '';
+
+  modalSheetEl.innerHTML = `
+    <h3>Wczytać skład z linku?</h3>
+    <p>Link zawiera <strong>${imported.singers.length} osób</strong> przypisanych do 8 głosów.</p>
+    ${replaceNote}
+    <div class="import-voice-grid">${countsHtml}</div>
+    <div class="modal-actions">
+      <button type="button" class="btn btn-secondary btn-sm" id="modal-cancel">Anuluj</button>
+      <button type="button" class="btn btn-primary btn-sm" id="modal-confirm">Wczytaj skład</button>
+    </div>
+  `;
+  modalBackdropEl.classList.remove('hidden');
+
+  document.getElementById('modal-cancel').addEventListener('click', () => {
+    clearShareHash();
+    closeModal();
+  });
+  document.getElementById('modal-confirm').addEventListener('click', () => {
+    state.voices = imported.voices;
+    state.singers = imported.singers;
+    state.absentIds = [];
+    state.lastSplit = null;
+    persist();
+    clearShareHash();
+    closeModal();
+    setTab('attendance');
+    showToast(`Wczytano skład z linku (${imported.singers.length} os.)`);
   });
 }
 
@@ -697,10 +807,17 @@ function renderRosterTab() {
     ${voiceSectionsHtml}
 
     <section class="card">
-      <h2 class="voice-name" style="margin-bottom:4px;">Kopia zapasowa i dane</h2>
+      <h2 class="voice-name" style="margin-bottom:4px;">Udostępnianie i kopia zapasowa</h2>
       <p style="margin:0; font-size:13px; color:var(--text-muted);">
-        Skład zapisuje się automatycznie w pamięci telefonu. Możesz wyeksportować plik JSON, aby przenieść listę na inne urządzenie.
+        Skład zapisuje się automatycznie na tym telefonie. Wyślij link, aby przekazać listę drugiemu dyrygentowi lub zapisać ją jako kopię zapasową.
       </p>
+      <button type="button" class="btn btn-primary btn-block btn-sm" style="margin-top:12px;" id="btn-share-link" ${state.singers.length === 0 ? 'disabled' : ''}>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/>
+          <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>
+        </svg>
+        Udostępnij skład linkiem
+      </button>
       <div class="backup-actions">
         <button type="button" class="btn btn-secondary btn-sm" id="btn-export">Eksportuj JSON</button>
         <button type="button" class="btn btn-secondary btn-sm" id="btn-import">Importuj JSON</button>
@@ -749,6 +866,7 @@ function renderRosterTab() {
     });
   });
 
+  document.getElementById('btn-share-link').addEventListener('click', shareRosterLink);
   document.getElementById('btn-export').addEventListener('click', exportJson);
   document.getElementById('btn-import').addEventListener('click', () => importFileInput.click());
   document.getElementById('btn-roster-sample').addEventListener('click', () => {
@@ -789,4 +907,7 @@ if ('serviceWorker' in navigator) {
   });
 }
 
+window.addEventListener('hashchange', checkShareHash);
+
 render();
+checkShareHash();

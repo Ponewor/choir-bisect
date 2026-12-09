@@ -18,7 +18,12 @@
   <script type="module">
     import { DEFAULT_VOICES, VOICE_PAIRS, createSampleSingers } from '../js/models.js';
     import { splitChoir, moveSingerBetweenGroups, formatSplitAsText } from '../js/split.js';
-    import { parseImportedRoster, exportRosterPayload } from '../js/storage.js';
+    import {
+      parseImportedRoster,
+      exportRosterPayload,
+      encodeRosterToShareParam,
+      decodeRosterFromShareParam,
+    } from '../js/storage.js';
 
     const logs = [];
     let passed = 0;
@@ -133,6 +138,36 @@
       const res = splitChoir(singers, DEFAULT_VOICES, [], makeRng(9));
       const text = formatSplitAsText(res, DEFAULT_VOICES);
       assert(text.includes('GRUPA A (16 os.)') && text.includes('GRUPA B (16 os.)'), 'Formatowanie tekstowe zawiera obie grupy');
+    }
+
+    // Test 6: Kodowanie i dekodowanie składu w linku (#sklad=...)
+    {
+      const singers = createSampleSingers();
+      const customVoices = DEFAULT_VOICES.map((v) =>
+        v.id === 's1' ? { ...v, code: 'SI', name: 'Sopran Pierwszy' } : { ...v }
+      );
+      const param = await encodeRosterToShareParam({ voices: customVoices, singers });
+      assert(param.startsWith('z.') || param.startsWith('u.'), `Parametr linku ma poprawny prefiks (${param.slice(0, 2)}, długość ${param.length})`);
+
+      const decoded = await decodeRosterFromShareParam(param, DEFAULT_VOICES);
+      assert(decoded.singers.length === singers.length, 'Dekodowanie linku przywraca wszystkich 32 chórzystów');
+      assert(
+        decoded.voices[0].code === 'SI' && decoded.voices[0].name === 'Sopran Pierwszy',
+        'Dekodowanie linku zachowuje niestandardowe nazwy głosów'
+      );
+      assert(
+        decoded.singers.some((s) => s.name === 'Łukasz Dudek') &&
+          decoded.singers.some((s) => s.name === 'Grzegorz Stępień'),
+        'Dekodowanie linku zachowuje polskie znaki diakrytyczne'
+      );
+
+      let threw = false;
+      try {
+        await decodeRosterFromShareParam('invalid-payload', DEFAULT_VOICES);
+      } catch {
+        threw = true;
+      }
+      assert(threw, 'Uszkodzony link zgłasza czytelny błąd');
     }
 
     document.getElementById('summary').innerHTML =

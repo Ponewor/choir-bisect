@@ -11,7 +11,7 @@ Prosta aplikacja mobilna (PWA) dla 8-głosowego zespołu chóralnego (**SSAATTBB
   - Równoważy pary głosów (`S1+S2`, `A1+A2`, `T1+T2`, `B1+B2`) oraz łączną liczbę osób w obu grupach (`|suma A - suma B| <= 1`).
   - Pozwala na **ręczne przeniesienie** pojedynczej osoby między Grupą A i Grupą B już po losowaniu.
 - **Udostępnianie / kopiowanie**: Jednym kliknięciem skopiujesz sformatowany podział np. na WhatsApp lub Messenger.
-- **Działanie offline i kopia zapasowa**: Zapis w pamięci telefonu (`localStorage`), obsługa offline (Service Worker) oraz eksport/import składu do pliku JSON.
+- **Działanie offline, udostępnianie linkiem i kopia zapasowa**: Zapis w pamięci telefonu (`localStorage`), obsługa offline (Service Worker), udostępnianie całego składu jednym linkiem (`#sklad=...`, bez serwera) oraz eksport/import do pliku JSON.
 
 ## Uruchomienie lokalne
 
