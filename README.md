@@ -1,4 +1,4 @@
-# Chór na Pół
+# Halfslavia
 
 Prosta aplikacja mobilna (PWA) dla 8-głosowego zespołu chóralnego (**SSAATTBB**), która pozwala szybko zaznaczyć nieobecnych na próbie i losowo podzielić obecnych chórzystów na dwa równe składy (**Grupa A** i **Grupa B**).
 

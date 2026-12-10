@@ -64,7 +64,7 @@ export function saveState(state) {
 export function exportRosterPayload(state) {
   return JSON.stringify(
     {
-      app: 'chor-na-pol',
+      app: 'halfslavia',
       version: 1,
       exportedAt: new Date().toISOString(),
       voices: state.voices.map(({ id, code, name }) => ({ id, code, name })),

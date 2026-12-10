@@ -1,4 +1,4 @@
-const CACHE_NAME = 'chor-na-pol-cache-v2';
+const CACHE_NAME = 'halfslavia-cache-v3';
 
 const APP_SHELL = [
   './',

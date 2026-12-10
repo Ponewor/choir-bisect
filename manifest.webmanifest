@@ -1,6 +1,6 @@
 {
-  "name": "Chór na Pół — Podział 8 głosów",
-  "short_name": "Chór na Pół",
+  "name": "Halfslavia — Podział 8 głosów",
+  "short_name": "Halfslavia",
   "description": "Losowe dzielenie 8-głosowego chóru (SSAATTBB) na dwa równe składy z uwzględnieniem obecności na próbie.",
   "start_url": "./index.html",
   "scope": "./",

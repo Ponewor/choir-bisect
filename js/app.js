@@ -196,7 +196,7 @@ async function shareOrCopySplit() {
   if (navigator.share) {
     try {
       await navigator.share({
-        title: 'Podział chóru — Chór na Pół',
+        title: 'Podział chóru — Halfslavia',
         text,
       });
       return;
@@ -222,7 +222,7 @@ async function shareRosterLink() {
     if (navigator.share) {
       try {
         await navigator.share({
-          title: 'Skład chóru — Chór na Pół',
+          title: 'Skład chóru — Halfslavia',
           text: `Skład chóru (${state.singers.length} os.) — otwórz link, aby wczytać w aplikacji:`,
           url: shareUrl,
         });
@@ -273,7 +273,7 @@ function exportJson() {
   const a = document.createElement('a');
   const dateStr = new Date().toISOString().slice(0, 10);
   a.href = url;
-  a.download = `chor-na-pol-sklad-${dateStr}.json`;
+  a.download = `halfslavia-sklad-${dateStr}.json`;
   a.click();
   URL.revokeObjectURL(url);
   showToast('Pobrano kopię zapasową składu');
