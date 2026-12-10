@@ -16,7 +16,7 @@
   <pre id="log"></pre>
 
   <script type="module">
-    import { DEFAULT_VOICES, VOICE_PAIRS, createSampleSingers } from '../js/models.js';
+    import { DEFAULT_VOICES, VOICE_PAIRS, createSampleSingers, createVarslaviaSingers } from '../js/models.js';
     import { splitChoir, moveSingerBetweenGroups, formatSplitAsText } from '../js/split.js';
     import {
       parseImportedRoster,
@@ -168,6 +168,17 @@
         threw = true;
       }
       assert(threw, 'Uszkodzony link zgłasza czytelny błąd');
+    }
+
+    // Test 7: Domyślny skład Varslavii (41 osób) -> 21 vs 20 i równowaga w głosach
+    {
+      const varslavia = createVarslaviaSingers();
+      assert(varslavia.length === 41, 'Domyślny skład Varslavii zawiera 41 osób');
+      const res = splitChoir(varslavia, DEFAULT_VOICES, [], makeRng(2026));
+      assert(
+        Math.abs(res.totalA - res.totalB) === 1 && res.totalPresent === 41,
+        `Podział pełnej Varslavii: ${res.totalA} vs ${res.totalB}`
+      );
     }
 
     document.getElementById('summary').innerHTML =

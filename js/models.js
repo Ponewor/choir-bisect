@@ -28,7 +28,35 @@ export function generateId(prefix = 'id') {
 }
 
 /**
- * Przykładowy 32-osobowy chór (po 4 osoby w każdym z 8 głosów) do szybkiego przetestowania.
+ * Domyślny skład chóru Varslavia (41 osób, zanonimizowane nazwiska).
+ */
+export function createVarslaviaSingers() {
+  const varslaviaByVoice = {
+    s1: ['Ksenia K.', 'Martyna P.', 'Martyna K.', 'Julia B.', 'Lucyna D.'],
+    s2: ['Anna Wawre.', 'Ewa R.', 'Justyna G.', 'Anna Wawro.', 'Marta H.', 'Julia M.', 'Lena S.'],
+    a1: ['Marysia B.', 'Kateryna K.', 'Dominika B.', 'Liubou D.', 'Oleksandra V.', 'Angelika P.', 'Magdalena N.-P.'],
+    a2: ['Wiktoria S.', 'Anna P.', 'Marta W.', 'Katarzyna B.', 'Ania W.', 'Justyna N.'],
+    t1: ['Mateusz S.', 'Daniel L.', 'Jan D.'],
+    t2: ['Stas E.', 'Robert H.', 'Franek S.'],
+    b1: ['Andrzej T.', 'Tymofyi K.', 'Mateusz N.', 'Paweł K.', 'Mariusz I.'],
+    b2: ['Tomasz K.', 'Tomasz M.', 'Piotr P.', 'Marcin M.', 'Rafał W.'],
+  };
+
+  const singers = [];
+  for (const [voiceId, names] of Object.entries(varslaviaByVoice)) {
+    for (const name of names) {
+      singers.push({
+        id: generateId('singer'),
+        name,
+        voiceId,
+      });
+    }
+  }
+  return singers;
+}
+
+/**
+ * Przykładowy 32-osobowy chór (po 4 osoby w każdym z 8 głosów) do testów algorytmu.
  */
 export function createSampleSingers() {
   const sampleByVoice = {

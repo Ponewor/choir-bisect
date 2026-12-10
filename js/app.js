@@ -1,4 +1,4 @@
-import { createSampleSingers, generateId } from './models.js';
+import { DEFAULT_VOICES, createVarslaviaSingers, generateId } from './models.js';
 import { splitChoir, moveSingerBetweenGroups, formatSplitAsText } from './split.js';
 import {
   loadState,
@@ -165,13 +165,14 @@ function changeSingerVoice(singerId, newVoiceId) {
   render();
 }
 
-function loadSampleChoir() {
-  state.singers = createSampleSingers();
+function loadDefaultVarslaviaChoir() {
+  state.voices = DEFAULT_VOICES.map((v) => ({ ...v }));
+  state.singers = createVarslaviaSingers();
   state.absentIds = [];
   state.lastSplit = null;
   persist();
   render();
-  showToast('Załadowano przykładowy chór (32 osoby)');
+  showToast(`Załadowano domyślny skład Varslavii (${state.singers.length} os.)`);
 }
 
 async function copyTextToClipboard(text) {
@@ -432,13 +433,13 @@ function renderAttendanceTab() {
         <h2>Dodaj skład swojego chóru</h2>
         <p>Wpisz chórzystów raz do 8 głosów (SSAATTBB). Na kolejnych próbach wystarczy odkliknąć nieobecnych i wylosować podział.</p>
         <div class="empty-actions">
-          <button type="button" class="btn btn-primary" id="btn-go-roster">Wpisz skład chóru</button>
-          <button type="button" class="btn btn-secondary" id="btn-load-sample">Załaduj przykładowy chór (32 os.)</button>
+          <button type="button" class="btn btn-primary" id="btn-load-sample">Przywróć skład Varslavii (41 os.)</button>
+          <button type="button" class="btn btn-secondary" id="btn-go-roster">Wpisz skład ręcznie</button>
         </div>
       </section>
     `;
     document.getElementById('btn-go-roster').addEventListener('click', () => setTab('roster'));
-    document.getElementById('btn-load-sample').addEventListener('click', loadSampleChoir);
+    document.getElementById('btn-load-sample').addEventListener('click', loadDefaultVarslaviaChoir);
     return;
   }
 
@@ -821,7 +822,7 @@ function renderRosterTab() {
       <div class="backup-actions">
         <button type="button" class="btn btn-secondary btn-sm" id="btn-export">Eksportuj JSON</button>
         <button type="button" class="btn btn-secondary btn-sm" id="btn-import">Importuj JSON</button>
-        <button type="button" class="btn btn-secondary btn-sm" id="btn-roster-sample">Przykładowy chór</button>
+        <button type="button" class="btn btn-secondary btn-sm" id="btn-roster-sample">Skład Varslavii</button>
         <button type="button" class="btn btn-danger-soft btn-sm" id="btn-clear-all">Wyczyść skład</button>
       </div>
     </section>
@@ -870,8 +871,8 @@ function renderRosterTab() {
   document.getElementById('btn-export').addEventListener('click', exportJson);
   document.getElementById('btn-import').addEventListener('click', () => importFileInput.click());
   document.getElementById('btn-roster-sample').addEventListener('click', () => {
-    if (state.singers.length === 0 || confirm('Zastąpić obecny skład przykładowym chórem (32 osoby)?')) {
-      loadSampleChoir();
+    if (state.singers.length === 0 || confirm('Przywrócić domyślny skład Varslavii (41 osób)?')) {
+      loadDefaultVarslaviaChoir();
     }
   });
   document.getElementById('btn-clear-all').addEventListener('click', () => {

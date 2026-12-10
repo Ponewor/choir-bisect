@@ -1,11 +1,11 @@
-import { DEFAULT_VOICES, generateId } from './models.js';
+import { DEFAULT_VOICES, createVarslaviaSingers, generateId } from './models.js';
 
 const STORAGE_KEY = 'chor_na_pol_v1';
 
 export function createInitialState() {
   return {
     voices: DEFAULT_VOICES.map((v) => ({ ...v })),
-    singers: [],
+    singers: createVarslaviaSingers(),
     absentIds: [],
     lastSplit: null,
   };
