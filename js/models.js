@@ -9,8 +9,8 @@ export const DEFAULT_VOICES = [
   { id: 'a2', code: 'A2', name: 'Alt 2',    family: 'A', color: '#D98845' },
   { id: 't1', code: 'T1', name: 'Tenor 1',  family: 'T', color: '#2B6E7D' },
   { id: 't2', code: 'T2', name: 'Tenor 2',  family: 'T', color: '#3F8B9C' },
-  { id: 'b1', code: 'Bar', name: 'Baryton', family: 'B', color: '#3B4C8A' },
-  { id: 'b2', code: 'Bas', name: 'Bas',     family: 'B', color: '#5264A8' },
+  { id: 'b1', code: 'B1', name: 'Baryton', family: 'B', color: '#3B4C8A' },
+  { id: 'b2', code: 'B2', name: 'Bas',     family: 'B', color: '#5264A8' },
 ];
 
 export const VOICE_PAIRS = [
