@@ -19,11 +19,17 @@ export function loadState() {
 
     const voices =
       Array.isArray(parsed.voices) && parsed.voices.length === 8
-        ? parsed.voices.map((v, idx) => ({
-            ...DEFAULT_VOICES[idx],
-            ...v,
-            id: DEFAULT_VOICES[idx].id,
-          }))
+        ? parsed.voices.map((v, idx) => {
+            const merged = {
+              ...DEFAULT_VOICES[idx],
+              ...v,
+              id: DEFAULT_VOICES[idx].id,
+            };
+            // Migracja tymczasowych skrótów Bar/Bas z powrotem na B1/B2
+            if (merged.id === 'b1' && merged.code === 'Bar') merged.code = 'B1';
+            if (merged.id === 'b2' && merged.code === 'Bas') merged.code = 'B2';
+            return merged;
+          })
         : DEFAULT_VOICES.map((v) => ({ ...v }));
 
     const validVoiceIds = new Set(voices.map((v) => v.id));

@@ -499,6 +499,8 @@ function renderAttendanceTab() {
     })
     .join('');
 
+  const prevFilterScroll = mainEl.querySelector('.filter-pills')?.scrollLeft ?? 0;
+
   mainEl.innerHTML = `
     <div class="toolbar">
       <div class="toolbar-row">
@@ -522,6 +524,12 @@ function renderAttendanceTab() {
     </div>
     ${voiceCardsHtml || `<div class="card empty-state"><p>Nie znaleziono chórzystów pasujących do wyszukiwania.</p></div>`}
   `;
+
+  // Przywróć pozycję przewijania paska filtrów głosów
+  const filterPillsEl = mainEl.querySelector('.filter-pills');
+  if (filterPillsEl) {
+    filterPillsEl.scrollLeft = prevFilterScroll;
+  }
 
   // Sticky CTA
   stickyCtaEl.classList.remove('hidden');
@@ -556,6 +564,9 @@ function renderAttendanceTab() {
     btn.addEventListener('click', () => {
       selectedVoiceFilter = btn.dataset.filter;
       renderAttendanceTab();
+      mainEl
+        .querySelector('.filter-pill.active')
+        ?.scrollIntoView({ behavior: 'instant', block: 'nearest', inline: 'nearest' });
     });
   });
 
